@@ -89,6 +89,8 @@ const en = {
   "lead.introNote": "This registration is for this one session only.",
   "lead.selectBook": "Select a Book *",
   "lead.ownBook": "Bring my own book",
+  "lead.bookHint": "Books already read at a session aren't listed.",
+  "lead.fixedBook": "Book for this event",
   "lead.name": "Full Name *",
   "lead.email": "Email Address *",
   "lead.phone": "Phone Number *",
