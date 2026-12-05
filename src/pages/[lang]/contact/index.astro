@@ -17,49 +17,6 @@ const strings = {
 };
 ---
 
-<script define:vars={{ strings }}>
-    const form = document.querySelector('.contact-form');
-    const submitBtn = form?.querySelector('button[type="submit"]');
-    const statusMsg = document.getElementById('contact-status');
-
-    form?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const email = form.querySelector('input[type="email"]')?.value ?? '';
-        const question = form.querySelector('textarea')?.value ?? '';
-
-        if (submitBtn) submitBtn.disabled = true;
-        if (statusMsg) { statusMsg.textContent = ''; statusMsg.className = ''; }
-
-        try {
-            const res = await fetch('/api/contact', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, question }),
-            });
-
-            if (res.ok) {
-                form.reset();
-                if (statusMsg) {
-                    statusMsg.textContent = strings.success;
-                    statusMsg.className = 'contact-status-success';
-                }
-            } else {
-                if (statusMsg) {
-                    statusMsg.textContent = strings.error;
-                    statusMsg.className = 'contact-status-error';
-                }
-            }
-        } catch {
-            if (statusMsg) {
-                statusMsg.textContent = strings.networkError;
-                statusMsg.className = 'contact-status-error';
-            }
-        } finally {
-            if (submitBtn) submitBtn.disabled = false;
-        }
-    });
-</script>
-
 <MainLayout lang={lang as Locale} title={t('contact.heading')} description={t('contact.intro')}>
     <div class="contact-container">
         <div class="contact-inner">
@@ -120,4 +77,49 @@ const strings = {
 
         </div>
     </div>
+
+    {/* Keep this after the form: a define:vars script is inline and runs where it is
+        placed, so above <MainLayout> it ran before the form existed. */}
+    <script define:vars={{ strings }}>
+        const form = document.querySelector('.contact-form');
+        const submitBtn = form?.querySelector('button[type="submit"]');
+        const statusMsg = document.getElementById('contact-status');
+
+        form?.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = form.querySelector('input[type="email"]')?.value ?? '';
+            const question = form.querySelector('textarea')?.value ?? '';
+
+            if (submitBtn) submitBtn.disabled = true;
+            if (statusMsg) { statusMsg.textContent = ''; statusMsg.className = ''; }
+
+            try {
+                const res = await fetch('/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, question }),
+                });
+
+                if (res.ok) {
+                    form.reset();
+                    if (statusMsg) {
+                        statusMsg.textContent = strings.success;
+                        statusMsg.className = 'contact-status-success';
+                    }
+                } else {
+                    if (statusMsg) {
+                        statusMsg.textContent = strings.error;
+                        statusMsg.className = 'contact-status-error';
+                    }
+                }
+            } catch {
+                if (statusMsg) {
+                    statusMsg.textContent = strings.networkError;
+                    statusMsg.className = 'contact-status-error';
+                }
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+    </script>
 </MainLayout>
