@@ -36,3 +36,6 @@ worker-configuration.d.ts
 
 #Env files
 *.env
+
+# Data exports from /api/admin/export (they hold personal data)
+ulzii-export-*.json
