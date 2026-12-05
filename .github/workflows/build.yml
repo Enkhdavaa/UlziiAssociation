@@ -1,9 +1,8 @@
-# Checks that the site builds on every push and pull request.
+# Checks that the site type-checks and builds on every push and pull request.
 #
-# Deployment is not done here: the site is deployed by the Deno Deploy
-# GitHub integration (console.deno.com), which builds and deploys each push
-# on its own. The old `denoland/deployctl` upload targeted Deno Deploy Classic,
-# which no longer accepts uploads from this workflow.
+# Deployment is not done here: the site is deployed by Cloudflare Workers
+# Builds (connected to this repository in the Cloudflare dashboard), which
+# builds and deploys each push to master on its own.
 name: Build
 on:
   push:
@@ -23,10 +22,22 @@ jobs:
       - name: Clone repository
         uses: actions/checkout@v4
 
-      - name: Install Deno
-        uses: denoland/setup-deno@v2
+      - name: Install Node.js
+        uses: actions/setup-node@v4
         with:
-          deno-version: v2.x
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run check
 
       - name: Build
-        run: deno task build
+        run: npm run build
+
+      - name: Import the sample data into a local D1
+        run: |
+          npm run db:migrate:local
+          npm run db:import -- scripts/sample-export.json --local

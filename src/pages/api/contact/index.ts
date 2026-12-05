@@ -1,11 +1,12 @@
 import type { APIRoute } from "astro";
+import { CONTACT_EMAIL, RESEND_API_KEY } from "astro:env/server";
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const escHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export const POST: APIRoute = async ({ request }) => {
-  const body = await request.json().catch(() => null);
+  const body = (await request.json().catch(() => null)) as { email?: unknown; question?: unknown } | null;
 
   if (!body || !body.email || !body.question) {
     return new Response(JSON.stringify({ error: "Missing fields" }), {
@@ -37,8 +38,8 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  const apiKey = import.meta.env.RESEND_API_KEY;
-  const toEmail = import.meta.env.CONTACT_EMAIL;
+  const apiKey = RESEND_API_KEY;
+  const toEmail = CONTACT_EMAIL;
 
   if (!apiKey || !toEmail) {
     console.error("RESEND_API_KEY or CONTACT_EMAIL not configured");

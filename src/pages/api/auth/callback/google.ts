@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from "astro:env/server";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "../../../../lib/auth.ts";
 
 export const GET: APIRoute = async ({ url, cookies, redirect }) => {
@@ -17,20 +18,25 @@ export const GET: APIRoute = async ({ url, cookies, redirect }) => {
     return redirect("/login?error=no_code");
   }
 
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
+    console.error("GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not configured");
+    return redirect("/login?error=not_configured");
+  }
+
   try {
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         code,
-        client_id: import.meta.env.GOOGLE_CLIENT_ID,
-        client_secret: import.meta.env.GOOGLE_CLIENT_SECRET,
+        client_id: GOOGLE_CLIENT_ID,
+        client_secret: GOOGLE_CLIENT_SECRET,
         redirect_uri: `${url.origin}/api/auth/callback/google`,
         grant_type: "authorization_code",
       }),
     });
 
-    const tokenData = await tokenRes.json();
+    const tokenData: { access_token?: string } = await tokenRes.json();
 
     if (!tokenData.access_token) {
       return redirect("/login?error=token_failed");
@@ -43,7 +49,8 @@ export const GET: APIRoute = async ({ url, cookies, redirect }) => {
       }
     );
 
-    const profile = await userRes.json();
+    const profile: { id?: string; email?: string; name: string; picture?: string } =
+      await userRes.json();
 
     if (!profile.id || !profile.email) {
       return redirect("/login?error=auth_failed");
