@@ -3,7 +3,9 @@ import {
   saveEvent,
   deleteEvent,
   saveBook,
+  getBook,
   deleteBook,
+  renameBookInLeads,
   saveLead,
   deleteLead,
   updateLead,
@@ -44,7 +46,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const book = data as Book;
         if (!BOOK_STATUSES.includes(book.status))
           return json({ error: `Invalid status: ${book.status}` }, 400);
+        const before = book.id ? await getBook(book.id) : null;
         await saveBook(book);
+        // Sign-ups name their book by title; follow a rename so it still counts as read.
+        if (before) await renameBookInLeads(before.id, before.title, book.title);
       } else if (collection === "leads") {
         const lead = data as LeadRegistration;
         if (lead.id) await updateLead(lead);

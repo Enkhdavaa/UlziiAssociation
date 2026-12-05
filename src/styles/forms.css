@@ -4,10 +4,25 @@
   gap: 0.4rem;
 }
 
-.form-group label {
+.form-group label,
+.form-group .form-label {
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-body);
+}
+
+.form-hint {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.lead-fixed-book {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-page);
+  color: var(--color-dark);
 }
 
 .form-group input,

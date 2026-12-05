@@ -1,7 +1,7 @@
 ---
 import MainLayout from '../../layouts/MainLayout.astro';
 import './_admin.css';
-import { getEvents, getBooks, getAllLeads, getAllBookRequests } from '../../lib/kv';
+import { getEvents, getBooks, getAllLeads, getAllBookRequests, getBookSessions, bookTitleKey } from '../../lib/kv';
 import { isAdminEmail } from '../../lib/auth';
 
 const user = Astro.locals.user;
@@ -12,8 +12,8 @@ if (!isAdminEmail(user.email)) {
   return new Response('403 Forbidden — you are not an admin.', { status: 403 });
 }
 
-const [events, books, leads, bookRequests] = await Promise.all([
-  getEvents(), getBooks(), getAllLeads(), getAllBookRequests()
+const [events, books, leads, bookRequests, bookSessions] = await Promise.all([
+  getEvents(), getBooks(), getAllLeads(), getAllBookRequests(), getBookSessions()
 ]);
 
 const formatDate = (d: string) => {
@@ -65,7 +65,7 @@ const formatTime = (t: string) => {
                 <td>{formatTime(ev.time)}{ev.endTime ? ` – ${formatTime(ev.endTime)}` : ''}</td>
                 <td>{ev.location}</td>
                 <td class="adm-desc">{ev.description}</td>
-                <td>{ev.acceptsVolunteers ? 'Yes' : '—'}</td>
+                <td>{ev.acceptsVolunteers ? (ev.fixedBook ? `Yes · set book: ${ev.fixedBook}` : 'Yes') : '—'}</td>
                 <td class="adm-actions">
                   <button class="adm-btn adm-btn--sm adm-btn--edit" data-collection="events">Edit</button>
                   <button class="adm-btn adm-btn--sm adm-btn--delete" data-collection="events" data-id={ev.id}>Delete</button>
@@ -84,7 +84,7 @@ const formatTime = (t: string) => {
       </div>
       <div class="adm-table-wrap">
         <table class="adm-table">
-          <thead><tr><th>ID</th><th>Title</th><th>Language</th><th>Status</th><th>Description</th><th>Actions</th></tr></thead>
+          <thead><tr><th>ID</th><th>Title</th><th>Language</th><th>Status</th><th>Read at</th><th>Description</th><th>Actions</th></tr></thead>
           <tbody>
             {books.map(bk => (
               <tr data-record={JSON.stringify(bk)}>
@@ -92,6 +92,7 @@ const formatTime = (t: string) => {
                 <td>{bk.title}</td>
                 <td>{bk.language || '—'}</td>
                 <td><span class={`adm-status-badge adm-status-${bk.status ?? 'available'}`}>{bk.status ?? 'available'}</span></td>
+                <td>{bookSessions.get(bookTitleKey(bk.title))?.map(ev => <div title={ev.title}>{formatDate(ev.date)}</div>) ?? '—'}</td>
                 <td class="adm-desc">{bk.description || '—'}</td>
                 <td class="adm-actions">
                   <button class="adm-btn adm-btn--sm adm-btn--edit" data-collection="books">Edit</button>
@@ -179,6 +180,7 @@ const formatTime = (t: string) => {
           <input name="acceptsVolunteers" type="checkbox" />
           Accept volunteers <small>shows "Volunteer to Lead" button on the event card</small>
         </label>
+        <label>Set book <small>optional: for events with a set book, such as National Reading Day. Leave empty to let volunteers pick a library book.</small><input name="fixedBook" type="text" /></label>
       </div>
 
       <div class="adm-fields" id="fields-books">
@@ -197,7 +199,7 @@ const formatTime = (t: string) => {
             <option value="available">Available</option>
             <option value="reserved">Reserved</option>
             <option value="given">Given</option>
-            <option value="using">Using (internal)</option>
+            <option value="using">Using (picked for a reading session)</option>
           </select>
         </label>
         <label>Description<textarea name="description" rows="2" placeholder="Short description (optional)"></textarea></label>
@@ -214,7 +216,7 @@ const formatTime = (t: string) => {
             <input name="phone" type="text" placeholder="12 345 6789" />
           </div>
         </label>
-        <label>Book<input name="book" type="text" /></label>
+        <label>Book <small>pick a library book so it counts as read; type any other title</small><input name="book" type="text" list="library-titles" /></label>
         <label>Date<input name="date" type="text" /></label>
         <label>Time<input name="time" type="text" /></label>
         <label>Message<textarea name="message" rows="3"></textarea></label>
@@ -228,6 +230,9 @@ const formatTime = (t: string) => {
       </div>
     </form>
   </dialog>
+  <datalist id="library-titles">
+    {books.map(bk => <option value={bk.title} />)}
+  </datalist>
 </MainLayout>
 
 <script define:vars={{ eventsJson: JSON.stringify(events), booksJson: JSON.stringify(books), leadsJson: JSON.stringify(leads) }}>

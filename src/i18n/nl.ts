@@ -85,6 +85,8 @@ const nl: Translations = {
   "lead.introNote": "Deze registratie is alleen voor deze sessie.",
   "lead.selectBook": "Selecteer een Boek *",
   "lead.ownBook": "Ik breng mijn eigen boek mee",
+  "lead.bookHint": "Boeken die al bij een voorleessessie zijn gelezen, staan niet in de lijst.",
+  "lead.fixedBook": "Boek voor dit evenement",
   "lead.name": "Volledige Naam *",
   "lead.email": "E-mailadres *",
   "lead.phone": "Telefoonnummer *",

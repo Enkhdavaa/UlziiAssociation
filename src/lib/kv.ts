@@ -44,6 +44,8 @@ export interface Event {
   time: string;
   endTime?: string;
   acceptsVolunteers?: boolean;
+  /** A book set for this event (e.g. National Reading Day). When given, volunteers don't pick a library book. */
+  fixedBook?: string;
 }
 
 let _kv: Deno.Kv | null = null;
@@ -184,4 +186,60 @@ export async function updateLead(lead: LeadRegistration): Promise<void> {
 export async function deleteLead(eventId: string, id: string): Promise<void> {
   const kv = await getKv();
   await kv.delete(["leads", eventId, id]);
+}
+
+// ── Books read at sessions ────────────────────────────────────────────────────
+
+/**
+ * Leads store the book's title, so books are matched by title. Two copies of
+ * the same book share a title, and once the story has been read neither copy
+ * should be offered again.
+ */
+export const bookTitleKey = (title: string) => title.trim().toLowerCase();
+
+/**
+ * Which books volunteers have chosen for a session, past or upcoming, keyed by
+ * `bookTitleKey`, each with the sessions it was chosen for (oldest first).
+ * Sign-ups for events that have since been deleted don't count.
+ */
+export async function getBookSessions(): Promise<Map<string, Event[]>> {
+  const [events, leads] = await Promise.all([getEvents(), getAllLeads()]);
+  const eventsById = new Map(events.map((e) => [e.id, e]));
+  const sessions = new Map<string, Event[]>();
+  for (const lead of leads) {
+    const event = eventsById.get(lead.eventId);
+    if (!event || !lead.book?.trim()) continue;
+    const key = bookTitleKey(lead.book);
+    const list = sessions.get(key) ?? [];
+    if (!list.includes(event)) list.push(event);
+    sessions.set(key, list);
+  }
+  for (const list of sessions.values()) {
+    list.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  return sessions;
+}
+
+/** Library books a volunteer can still choose: available to hand out, and not read at any session yet. */
+export function booksVolunteersCanPick(books: Book[], sessions: Map<string, Event[]>): Book[] {
+  return books.filter((b) =>
+    (b.status ?? "available") === "available" && !sessions.has(bookTitleKey(b.title))
+  );
+}
+
+/**
+ * When a book is renamed, keep the sign-ups that chose it pointing at it.
+ * If another copy still has the old title, the sign-ups stay with that copy.
+ */
+export async function renameBookInLeads(bookId: string, oldTitle: string, newTitle: string): Promise<void> {
+  if (bookTitleKey(oldTitle) === bookTitleKey(newTitle)) return;
+  const otherCopies = (await getBooks()).filter((b) =>
+    b.id !== bookId && bookTitleKey(b.title) === bookTitleKey(oldTitle)
+  );
+  if (otherCopies.length > 0) return;
+  for (const lead of await getAllLeads()) {
+    if (lead.book && bookTitleKey(lead.book) === bookTitleKey(oldTitle)) {
+      await updateLead({ ...lead, book: newTitle });
+    }
+  }
 }

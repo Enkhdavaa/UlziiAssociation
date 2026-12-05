@@ -1,6 +1,6 @@
 ---
 import MainLayout from '../../../../layouts/MainLayout.astro';
-import { getEvent, getBooks, getLeads } from '../../../../lib/kv';
+import { getEvent, getBooks, getLeads, getBookSessions, booksVolunteersCanPick } from '../../../../lib/kv';
 import { formatDate, formatTime } from '../../../../lib/utils';
 import '../../../event/_event.css';
 import { useTranslations, isValidLocale, DEFAULT_LOCALE } from '../../../../i18n/utils';
@@ -12,11 +12,17 @@ const locale = lang as Locale;
 const t = useTranslations(locale);
 
 const eventId = Astro.url.searchParams.get('id') ?? '';
-const [event, books, leads] = await Promise.all([getEvent(eventId), getBooks(), getLeads(eventId)]);
+const [event, books, leads, bookSessions] = await Promise.all([
+    getEvent(eventId), getBooks(), getLeads(eventId), getBookSessions(),
+]);
 
 if (!event) return Astro.redirect(`/${lang}/event`);
 
 const existingLead = leads[0] ?? null;
+// Books already read at a session, or not on the shelf right now, aren't offered.
+const pickableBooks = booksVolunteersCanPick(books, bookSessions)
+    .sort((a, b) => a.title.localeCompare(b.title));
+const showBookPicker = !event.fixedBook && pickableBooks.length > 0;
 ---
 
 <MainLayout lang={locale} title={t('lead.formTitle')}>
@@ -65,18 +71,24 @@ const existingLead = leads[0] ?? null;
                         <p>{t('lead.introText')}</p>
                         <ul>
                             <li>{t('lead.introBullet1')}</li>
-                            <li>{t('lead.introBullet2a')} <strong>{t('lead.introBullet2b')}</strong> {t('lead.introBullet2c')}</li>
+                            {showBookPicker && <li>{t('lead.introBullet2a')} <strong>{t('lead.introBullet2b')}</strong> {t('lead.introBullet2c')}</li>}
                         </ul>
                         <p><em>{t('lead.introNote')}</em></p>
                     </div>
 
-                    {books.length > 0 && (
+                    {event.fixedBook ? (
+                        <div class="form-group">
+                            <span class="form-label">{t('lead.fixedBook')}</span>
+                            <p class="lead-fixed-book">{event.fixedBook}</p>
+                        </div>
+                    ) : showBookPicker && (
                         <div class="form-group">
                             <label for="book">{t('lead.selectBook')}</label>
-                            <select id="book" name="book" required>
-                                <option value={t('lead.ownBook')}>{t('lead.ownBook')}</option>
-                                {books.map(b => <option value={b.title}>{b.title}</option>)}
+                            <select id="book" name="bookId" aria-describedby="book-hint">
+                                <option value="">{t('lead.ownBook')}</option>
+                                {pickableBooks.map(b => <option value={b.id}>{b.title}</option>)}
                             </select>
+                            <small id="book-hint" class="form-hint">{t('lead.bookHint')}</small>
                         </div>
                     )}
 
