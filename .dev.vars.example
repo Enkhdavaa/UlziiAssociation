@@ -1,0 +1,13 @@
+# Copy to .dev.vars for local development (`npm run dev` / `npm run preview`).
+# .dev.vars is git-ignored. Never put production values here.
+
+# Comma-separated admin emails. Use a test address, then add a session row for it
+# (see "Admin panel locally" in readme.md).
+ADMIN_EMAIL=admin@example.test
+
+# Leave these empty unless you test against your own Google OAuth client and
+# Resend account. Without them, sign-in and the contact form fail with an error.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+RESEND_API_KEY=
+CONTACT_EMAIL=

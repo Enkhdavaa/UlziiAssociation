@@ -1,4 +1,24 @@
-/// <reference lib="deno.unstable" />
+/**
+ * Data layer for events, books, book requests and volunteer sign-ups (leads).
+ *
+ * The data lives in Cloudflare D1, bound as `DB` in wrangler.jsonc. This file
+ * used to wrap Deno KV, and it keeps the names and behaviour the KV version
+ * had: saves overwrite the whole record, and lists come back in the order KV
+ * listed them (by key).
+ */
+import { env } from "cloudflare:workers";
+import {
+  BOOK_REQUESTS,
+  BOOKS,
+  EVENTS,
+  LEADS,
+  fromRow,
+  selectSql,
+  type SqlValue,
+  type TableSpec,
+  toValues,
+  upsertSql,
+} from "./tables.ts";
 
 export const BOOK_STATUSES = ["available", "reserved", "given", "using"] as const;
 export type BookStatus = typeof BOOK_STATUSES[number];
@@ -48,66 +68,70 @@ export interface Event {
   fixedBook?: string;
 }
 
-let _kv: Deno.Kv | null = null;
+export function getDb(): D1Database {
+  return env.DB;
+}
 
-export async function getKv(): Promise<Deno.Kv> {
-  if (!_kv) _kv = await Deno.openKv();
-  return _kv;
+async function selectAll<T>(spec: TableSpec, clause: string, ...params: SqlValue[]): Promise<T[]> {
+  const { results } = await getDb()
+    .prepare(`${selectSql(spec)} ${clause}`)
+    .bind(...params)
+    .all<Record<string, unknown>>();
+  return results.map((row) => fromRow<T>(spec, row));
+}
+
+async function selectOne<T>(spec: TableSpec, clause: string, ...params: SqlValue[]): Promise<T | null> {
+  const row = await getDb()
+    .prepare(`${selectSql(spec)} ${clause}`)
+    .bind(...params)
+    .first<Record<string, unknown>>();
+  return row ? fromRow<T>(spec, row) : null;
+}
+
+async function upsert(spec: TableSpec, record: object): Promise<void> {
+  await getDb().prepare(upsertSql(spec)).bind(...toValues(spec, record)).run();
+}
+
+async function run(sql: string, ...params: SqlValue[]): Promise<void> {
+  await getDb().prepare(sql).bind(...params).run();
 }
 
 // ── Events ────────────────────────────────────────────────────────────────────
 
 export async function getEvents(): Promise<Event[]> {
-  const kv = await getKv();
-  const events: Event[] = [];
-  for await (const entry of kv.list<Event>({ prefix: ["events"] })) {
-    events.push(entry.value);
-  }
+  const events = await selectAll<Event>(EVENTS, "ORDER BY id");
   return events.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 }
 
 export async function getEvent(id: string): Promise<Event | null> {
-  const kv = await getKv();
-  const entry = await kv.get<Event>(["events", id]);
-  return entry.value;
+  return await selectOne<Event>(EVENTS, "WHERE id = ?", id);
 }
 
 export async function saveEvent(event: Event): Promise<void> {
-  const kv = await getKv();
-  await kv.set(["events", event.id], event);
+  await upsert(EVENTS, event);
 }
 
 export async function deleteEvent(id: string): Promise<void> {
-  const kv = await getKv();
-  await kv.delete(["events", id]);
+  await run("DELETE FROM events WHERE id = ?", id);
 }
 
 // ── Books ─────────────────────────────────────────────────────────────────────
 
 export async function getBooks(): Promise<Book[]> {
-  const kv = await getKv();
-  const books: Book[] = [];
-  for await (const entry of kv.list<Book>({ prefix: ["books"] })) {
-    books.push(entry.value);
-  }
-  return books;
+  return await selectAll<Book>(BOOKS, "ORDER BY id");
 }
 
 export async function getBook(id: string): Promise<Book | null> {
-  const kv = await getKv();
-  const entry = await kv.get<Book>(["books", id]);
-  return entry.value;
+  return await selectOne<Book>(BOOKS, "WHERE id = ?", id);
 }
 
 export async function saveBook(book: Book): Promise<void> {
-  const kv = await getKv();
   const id = book.id || crypto.randomUUID();
-  await kv.set(["books", id], { ...book, id });
+  await upsert(BOOKS, { ...book, id });
 }
 
 export async function deleteBook(id: string): Promise<void> {
-  const kv = await getKv();
-  await kv.delete(["books", id]);
+  await run("DELETE FROM books WHERE id = ?", id);
 }
 
 // ── Book Requests ─────────────────────────────────────────────────────────────
@@ -115,31 +139,22 @@ export async function deleteBook(id: string): Promise<void> {
 export async function saveBookRequest(
   data: Omit<BookRequest, "id" | "createdAt">,
 ): Promise<BookRequest> {
-  const kv = await getKv();
   const id = crypto.randomUUID();
   const request: BookRequest = {
     ...data,
     id,
     createdAt: new Date().toISOString(),
   };
-  await kv.set(["book-requests", id], request);
+  await upsert(BOOK_REQUESTS, request);
   return request;
 }
 
 export async function getAllBookRequests(): Promise<BookRequest[]> {
-  const kv = await getKv();
-  const results: BookRequest[] = [];
-  for await (const entry of kv.list<BookRequest>({
-    prefix: ["book-requests"],
-  })) {
-    results.push(entry.value);
-  }
-  return results;
+  return await selectAll<BookRequest>(BOOK_REQUESTS, "ORDER BY id");
 }
 
 export async function deleteBookRequest(id: string): Promise<void> {
-  const kv = await getKv();
-  await kv.delete(["book-requests", id]);
+  await run("DELETE FROM book_requests WHERE id = ?", id);
 }
 
 // ── Leads ─────────────────────────────────────────────────────────────────────
@@ -147,45 +162,30 @@ export async function deleteBookRequest(id: string): Promise<void> {
 export async function saveLead(
   data: Omit<LeadRegistration, "id" | "createdAt">,
 ): Promise<LeadRegistration> {
-  const kv = await getKv();
   const id = crypto.randomUUID();
   const lead: LeadRegistration = {
     ...data,
     id,
     createdAt: new Date().toISOString(),
   };
-  await kv.set(["leads", data.eventId, id], lead);
+  await upsert(LEADS, lead);
   return lead;
 }
 
 export async function getLeads(eventId: string): Promise<LeadRegistration[]> {
-  const kv = await getKv();
-  const results: LeadRegistration[] = [];
-  for await (const entry of kv.list<LeadRegistration>({
-    prefix: ["leads", eventId],
-  })) {
-    results.push(entry.value);
-  }
-  return results;
+  return await selectAll<LeadRegistration>(LEADS, "WHERE event_id = ? ORDER BY id", eventId);
 }
 
 export async function getAllLeads(): Promise<LeadRegistration[]> {
-  const kv = await getKv();
-  const results: LeadRegistration[] = [];
-  for await (const entry of kv.list<LeadRegistration>({ prefix: ["leads"] })) {
-    results.push(entry.value);
-  }
-  return results;
+  return await selectAll<LeadRegistration>(LEADS, "ORDER BY event_id, id");
 }
 
 export async function updateLead(lead: LeadRegistration): Promise<void> {
-  const kv = await getKv();
-  await kv.set(["leads", lead.eventId, lead.id], lead);
+  await upsert(LEADS, lead);
 }
 
 export async function deleteLead(eventId: string, id: string): Promise<void> {
-  const kv = await getKv();
-  await kv.delete(["leads", eventId, id]);
+  await run("DELETE FROM leads WHERE event_id = ? AND id = ?", eventId, id);
 }
 
 // ── Books read at sessions ────────────────────────────────────────────────────

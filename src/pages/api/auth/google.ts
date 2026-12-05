@@ -1,8 +1,12 @@
-/// <reference types="astro/client" />
-
 import type { APIRoute } from "astro";
+import { GOOGLE_CLIENT_ID } from "astro:env/server";
 
 export const GET: APIRoute = ({ redirect, url, cookies }) => {
+  if (!GOOGLE_CLIENT_ID) {
+    console.error("GOOGLE_CLIENT_ID is not configured");
+    return redirect("/login?error=not_configured");
+  }
+
   const state = crypto.randomUUID();
   const redirectTo = url.searchParams.get("redirect") ?? "/";
 
@@ -23,7 +27,7 @@ export const GET: APIRoute = ({ redirect, url, cookies }) => {
   });
 
   const params = new URLSearchParams({
-    client_id: import.meta.env.GOOGLE_CLIENT_ID,
+    client_id: GOOGLE_CLIENT_ID,
     redirect_uri: `${url.origin}/api/auth/callback/google`,
     response_type: "code",
     scope: "openid email profile",
