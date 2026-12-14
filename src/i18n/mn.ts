@@ -22,6 +22,13 @@ const mn: Translations = {
   "footer.rights": "Бүх эрх хуулиар хамгаалагдсан.",
   "footer.privacy": "Нууцлалын бодлого",
 
+  // greeting shown around a celebration (lib/celebrations.ts)
+  "celebration.winterHolidays": "Зул сар, Шинэ оны баярын мэнд хүргэе!",
+  "celebration.sinterklaas": "Нидерландын уламжлалт Синтерклаасын баярын мэнд хүргэе!",
+  "celebration.tsagaanSar": "Сар шинэдээ сайхан шинэлээрэй!",
+  "celebration.kingsDay": "Нидерландын Хааны өдрийн мэнд хүргэе!",
+  "celebration.naadam": "Үндэсний их баяр наадмын мэнд хүргэе!",
+
   // home
   "home.eyebrow": "Монгол & Нидерланд",
   "home.headline": "Хоёр соёлын хооронд гүүр бүтээх нь",

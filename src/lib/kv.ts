@@ -1,5 +1,8 @@
 /// <reference lib="deno.unstable" />
 
+import { isCelebrationSetting } from "./celebrations.ts";
+import type { CelebrationSetting } from "./celebrations.ts";
+
 export const BOOK_STATUSES = ["available", "reserved", "given", "using"] as const;
 export type BookStatus = typeof BOOK_STATUSES[number];
 
@@ -242,4 +245,28 @@ export async function renameBookInLeads(bookId: string, oldTitle: string, newTit
       await updateLead({ ...lead, book: newTitle });
     }
   }
+}
+
+// ── Site settings ─────────────────────────────────────────────────────────────
+
+/**
+ * The admin's choice of celebration theme; see lib/celebrations.ts. Every
+ * visitor page reads it, and a theme is only decoration, so anything that is
+ * not a known setting (unset, a theme since renamed, KV failing) means "auto"
+ * rather than an error page.
+ */
+export async function getCelebrationSetting(): Promise<CelebrationSetting> {
+  try {
+    const kv = await getKv();
+    const entry = await kv.get(["settings", "celebration"]);
+    return isCelebrationSetting(entry.value) ? entry.value : "auto";
+  } catch (err) {
+    console.error("Could not read the celebration setting; using auto.", err);
+    return "auto";
+  }
+}
+
+export async function saveCelebrationSetting(setting: CelebrationSetting): Promise<void> {
+  const kv = await getKv();
+  await kv.set(["settings", "celebration"], setting);
 }

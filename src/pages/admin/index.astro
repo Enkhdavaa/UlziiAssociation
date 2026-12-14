@@ -1,7 +1,8 @@
 ---
 import MainLayout from '../../layouts/MainLayout.astro';
 import './_admin.css';
-import { getEvents, getBooks, getAllLeads, getAllBookRequests, getBookSessions, bookTitleKey } from '../../lib/kv';
+import { getEvents, getBooks, getAllLeads, getAllBookRequests, getBookSessions, bookTitleKey, getCelebrationSetting } from '../../lib/kv';
+import { CELEBRATIONS, CELEBRATION_NAMES, celebrationOn, unknownTsagaanSarYear } from '../../lib/celebrations';
 import { isAdminEmail } from '../../lib/auth';
 
 const user = Astro.locals.user;
@@ -12,9 +13,11 @@ if (!isAdminEmail(user.email)) {
   return new Response('403 Forbidden — you are not an admin.', { status: 403 });
 }
 
-const [events, books, leads, bookRequests, bookSessions] = await Promise.all([
-  getEvents(), getBooks(), getAllLeads(), getAllBookRequests(), getBookSessions()
+const [events, books, leads, bookRequests, bookSessions, celebrationSetting] = await Promise.all([
+  getEvents(), getBooks(), getAllLeads(), getAllBookRequests(), getBookSessions(), getCelebrationSetting()
 ]);
+const todaysCelebration = celebrationOn();
+const missingTsagaanSar = unknownTsagaanSarYear();
 
 const formatDate = (d: string) => {
   if (!d) return '—';
@@ -38,6 +41,22 @@ const formatTime = (t: string) => {
       <span class="adm-title">Admin Panel</span>
       <span class="adm-user">{user.name} — {user.email}</span>
     </header>
+
+    <form class="adm-theme" id="theme-form">
+      <label for="theme-select">Site theme</label>
+      <select id="theme-select" name="setting">
+        <option value="auto" selected={celebrationSetting === 'auto'}>Auto, by date (today: {todaysCelebration ? CELEBRATION_NAMES[todaysCelebration] : 'none'})</option>
+        <option value="off" selected={celebrationSetting === 'off'}>Off</option>
+        {CELEBRATIONS.map(c => <option value={c} selected={celebrationSetting === c}>{CELEBRATION_NAMES[c]}</option>)}
+      </select>
+      <a href="/mn" class="adm-theme-link">View the site</a>
+      {missingTsagaanSar && (
+        <p class="adm-theme-note">
+          Tsagaan Sar {missingTsagaanSar} has no date yet, so Auto will skip it. Add the date to
+          <code>TSAGAAN_SAR_DAY_ONE</code> in <code>src/lib/celebrations.ts</code> once Mongolia announces it.
+        </p>
+      )}
+    </form>
 
     <nav class="adm-tabs" role="tablist">
       <button class="adm-tab adm-tab--active" role="tab" data-tab="events">Events <span class="adm-badge">{events.length}</span></button>
@@ -345,6 +364,26 @@ const formatTime = (t: string) => {
       setTimeout(() => location.reload(), 800);
     } catch (err) {
       showStatus(String(err), true);
+    }
+  });
+
+  // ── Site theme: saved as soon as it is picked ────────────────────────────
+  const themeSelect = document.getElementById('theme-select');
+  let savedTheme = themeSelect.value;
+  themeSelect.addEventListener('change', async () => {
+    // One save at a time, so a quick second pick can't land before the first
+    themeSelect.disabled = true;
+    try {
+      const res  = await fetch('/api/admin/celebration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ setting: themeSelect.value }) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? 'Request failed');
+      savedTheme = themeSelect.value;
+      showStatus(`Site theme set to ${themeSelect.selectedOptions[0].textContent}.`);
+    } catch (err) {
+      themeSelect.value = savedTheme;
+      showStatus(String(err), true);
+    } finally {
+      themeSelect.disabled = false;
     }
   });
 
