@@ -43,13 +43,14 @@ html[data-celebration="winterHolidays"] {
   );
 }
 
-/* The snow: two layers of tiny dots, the nearer one bigger and faster, with a
+/* The snow, for the two winter celebrations (Tsagaan Sar falls in the
+   Mongolian February): two layers of tiny dots, the nearer one bigger and faster, with a
    slow sideways sway. Each layer's dots repeat every --fall pixels down, so
    sliding it down by exactly that much loops without a jump. Only transforms
    move, which the browser does cheaply. With reduced motion the flakes stay
    still: a dusting of snow, no movement. */
-html[data-celebration="winterHolidays"] .celebration-banner::before,
-html[data-celebration="winterHolidays"] .celebration-banner::after {
+html:is([data-celebration="winterHolidays"], [data-celebration="tsagaanSar"]) .celebration-banner::before,
+html:is([data-celebration="winterHolidays"], [data-celebration="tsagaanSar"]) .celebration-banner::after {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--fall)) -12px 0;
@@ -60,7 +61,7 @@ html[data-celebration="winterHolidays"] .celebration-banner::after {
     celebration-snow-sway 4s ease-in-out infinite alternate;
 }
 
-html[data-celebration="winterHolidays"] .celebration-banner::before {
+html:is([data-celebration="winterHolidays"], [data-celebration="tsagaanSar"]) .celebration-banner::before {
   --fall: 30px;
   --speed: 6s;
   background:
@@ -68,7 +69,7 @@ html[data-celebration="winterHolidays"] .celebration-banner::before {
     radial-gradient(circle, rgb(255 255 255 / 0.35) 0 1px, transparent 1.5px) 18px 15px / 53px 30px;
 }
 
-html[data-celebration="winterHolidays"] .celebration-banner::after {
+html:is([data-celebration="winterHolidays"], [data-celebration="tsagaanSar"]) .celebration-banner::after {
   --fall: 48px;
   --speed: 5s;
   background:
@@ -86,8 +87,8 @@ html[data-celebration="winterHolidays"] .celebration-banner::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-celebration="winterHolidays"] .celebration-banner::before,
-  html[data-celebration="winterHolidays"] .celebration-banner::after {
+  html:is([data-celebration="winterHolidays"], [data-celebration="tsagaanSar"]) .celebration-banner::before,
+  html:is([data-celebration="winterHolidays"], [data-celebration="tsagaanSar"]) .celebration-banner::after {
     animation: none;
   }
 }
@@ -99,7 +100,7 @@ html[data-celebration="sinterklaas"] {
   --celebration-stripe: repeating-linear-gradient(90deg, #b91c1c 0 14px, #e0b12b 14px 28px);
 }
 
-/* Tsagaan Sar: the blue and white of a khadag */
+/* Tsagaan Sar: the blue and white of a khadag, with the same snow */
 html[data-celebration="tsagaanSar"] {
   --celebration-text: #fff;
   --celebration-bg: var(--primary-blue);
