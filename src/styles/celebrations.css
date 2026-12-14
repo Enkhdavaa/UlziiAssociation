@@ -11,6 +11,10 @@ html[data-celebration] .primary-header::before {
 }
 
 .celebration-banner {
+  /* Holds the snow below, clipped to the banner and painted under the text */
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   padding: 0.6rem 1rem;
   text-align: center;
   font-size: 0.95rem;
@@ -23,13 +27,11 @@ html[data-celebration] .primary-header::before {
   margin-inline: 0.5rem;
 }
 
-/* Christmas and New Year: pine green with a little snow, candy-cane stripe */
+/* Christmas and New Year: pine green with snow falling through the banner,
+   candy-cane stripe */
 html[data-celebration="winterHolidays"] {
   --celebration-text: #fff;
-  --celebration-bg:
-    radial-gradient(circle at 30% 40%, rgb(255 255 255 / 0.35) 1px, transparent 1.6px) 0 0 / 28px 22px,
-    radial-gradient(circle at 70% 70%, rgb(255 255 255 / 0.25) 1px, transparent 1.6px) 0 0 / 36px 30px,
-    #14532d;
+  --celebration-bg: #14532d;
   --celebration-stripe: repeating-linear-gradient(
     -45deg,
     #c62828 0 8px,
@@ -39,6 +41,55 @@ html[data-celebration="winterHolidays"] {
     #d4a017 32px 40px,
     #fff 40px 48px
   );
+}
+
+/* The snow: two layers of tiny dots, the nearer one bigger and faster, with a
+   slow sideways sway. Each layer's dots repeat every --fall pixels down, so
+   sliding it down by exactly that much loops without a jump. Only transforms
+   move, which the browser does cheaply. With reduced motion the flakes stay
+   still: a dusting of snow, no movement. */
+html[data-celebration="winterHolidays"] .celebration-banner::before,
+html[data-celebration="winterHolidays"] .celebration-banner::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--fall)) -12px 0;
+  z-index: -1;
+  pointer-events: none;
+  animation:
+    celebration-snow-fall var(--speed) linear infinite,
+    celebration-snow-sway 4s ease-in-out infinite alternate;
+}
+
+html[data-celebration="winterHolidays"] .celebration-banner::before {
+  --fall: 30px;
+  --speed: 6s;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.45) 0 1px, transparent 1.5px) 0 0 / 37px 30px,
+    radial-gradient(circle, rgb(255 255 255 / 0.35) 0 1px, transparent 1.5px) 18px 15px / 53px 30px;
+}
+
+html[data-celebration="winterHolidays"] .celebration-banner::after {
+  --fall: 48px;
+  --speed: 5s;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.75) 0 1.5px, transparent 2px) 9px 0 / 61px 48px,
+    radial-gradient(circle, rgb(255 255 255 / 0.6) 0 1.2px, transparent 1.8px) 40px 24px / 83px 48px;
+  animation-delay: 0s, -2s; /* sways out of step with the far layer */
+}
+
+@keyframes celebration-snow-fall {
+  to { transform: translateY(var(--fall)); }
+}
+
+@keyframes celebration-snow-sway {
+  to { translate: 8px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-celebration="winterHolidays"] .celebration-banner::before,
+  html[data-celebration="winterHolidays"] .celebration-banner::after {
+    animation: none;
+  }
 }
 
 /* Sinterklaas: his red and gold */
