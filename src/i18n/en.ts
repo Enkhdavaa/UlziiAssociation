@@ -21,6 +21,13 @@ const en = {
   "footer.rights": "All Rights Reserved.",
   "footer.privacy": "Privacy Policy",
 
+  // greeting shown around a celebration (lib/celebrations.ts)
+  "celebration.winterHolidays": "Merry Christmas and a Happy New Year!",
+  "celebration.sinterklaas": "Happy Sinterklaas!",
+  "celebration.tsagaanSar": "Happy Tsagaan Sar, the Mongolian Lunar New Year!",
+  "celebration.kingsDay": "Happy King's Day!",
+  "celebration.naadam": "Happy Naadam, Mongolia's national festival!",
+
   // home
   "home.eyebrow": "Mongolia & Netherlands",
   "home.headline": "Building bridges between two cultures",

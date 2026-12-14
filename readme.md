@@ -80,3 +80,4 @@ All data is stored in Deno KV. The data layer lives in `src/lib/kv.ts`. Key name
 | `events`  | Upcoming events with date, time, location |
 | `books`   | Book library with title, language, status |
 | `leads`   | Volunteer sign-ups linked to an event ID  |
+| `settings` | Site settings: the admin's celebration theme (`auto` when unset) |

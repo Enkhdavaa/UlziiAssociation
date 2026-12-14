@@ -1,0 +1,76 @@
+/* Dress for the celebrations in src/lib/celebrations.ts: a festive stripe along
+   the top of the header and a one-line greeting above each page. MainLayout
+   sets <html data-celebration="…">; on other days nothing here applies.
+   Banner text passes WCAG AA on its background in every theme. */
+
+html[data-celebration] .primary-header::before {
+  content: "";
+  display: block;
+  height: 6px;
+  background: var(--celebration-stripe);
+}
+
+.celebration-banner {
+  padding: 0.6rem 1rem;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: var(--fw-semi-bold);
+  color: var(--celebration-text);
+  background: var(--celebration-bg);
+}
+
+.celebration-banner span {
+  margin-inline: 0.5rem;
+}
+
+/* Christmas and New Year: pine green with a little snow, candy-cane stripe */
+html[data-celebration="winterHolidays"] {
+  --celebration-text: #fff;
+  --celebration-bg:
+    radial-gradient(circle at 30% 40%, rgb(255 255 255 / 0.35) 1px, transparent 1.6px) 0 0 / 28px 22px,
+    radial-gradient(circle at 70% 70%, rgb(255 255 255 / 0.25) 1px, transparent 1.6px) 0 0 / 36px 30px,
+    #14532d;
+  --celebration-stripe: repeating-linear-gradient(
+    -45deg,
+    #c62828 0 8px,
+    #fff 8px 16px,
+    #2e7d32 16px 24px,
+    #fff 24px 32px,
+    #d4a017 32px 40px,
+    #fff 40px 48px
+  );
+}
+
+/* Sinterklaas: his red and gold */
+html[data-celebration="sinterklaas"] {
+  --celebration-text: #fff;
+  --celebration-bg: #b91c1c;
+  --celebration-stripe: repeating-linear-gradient(90deg, #b91c1c 0 14px, #e0b12b 14px 28px);
+}
+
+/* Tsagaan Sar: the blue and white of a khadag */
+html[data-celebration="tsagaanSar"] {
+  --celebration-text: #fff;
+  --celebration-bg: var(--primary-blue);
+  --celebration-stripe: repeating-linear-gradient(
+    90deg,
+    var(--primary-blue) 0 14px,
+    #fff 14px 18px,
+    var(--primary-blue-light) 18px 32px,
+    #fff 32px 36px
+  );
+}
+
+/* King's Day: orange, under the Dutch flag */
+html[data-celebration="kingsDay"] {
+  --celebration-text: #1f2937;
+  --celebration-bg: #ff8c1a;
+  --celebration-stripe: linear-gradient(#ae1c28 0 2px, #fff 2px 4px, #21468b 4px);
+}
+
+/* Naadam: the red and blue of the Mongolian flag */
+html[data-celebration="naadam"] {
+  --celebration-text: #fff;
+  --celebration-bg: #015197;
+  --celebration-stripe: linear-gradient(90deg, #c4272f 0 33.4%, #015197 33.4% 66.6%, #c4272f 66.6%);
+}

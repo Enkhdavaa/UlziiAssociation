@@ -20,6 +20,12 @@ const nl: Translations = {
   "footer.rights": "Alle rechten voorbehouden.",
   "footer.privacy": "Privacybeleid",
 
+  "celebration.winterHolidays": "Vrolijk kerstfeest en een gelukkig nieuwjaar!",
+  "celebration.sinterklaas": "Fijne Sinterklaas!",
+  "celebration.tsagaanSar": "Fijne Tsagaan Sar, het Mongoolse maannieuwjaar!",
+  "celebration.kingsDay": "Fijne Koningsdag!",
+  "celebration.naadam": "Fijne Naadam, het nationale feest van Mongolië!",
+
   "home.eyebrow": "Mongolië & Nederland",
   "home.headline": "Bruggen bouwen tussen twee culturen",
   "home.sub":

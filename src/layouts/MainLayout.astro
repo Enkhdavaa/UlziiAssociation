@@ -2,10 +2,13 @@
 import '../styles/forms.css'
 import './mainLayout.css'
 import '../styles/mong.css'
+import '../styles/celebrations.css'
 import Header from '../components/Header.astro'
 import Footer from '../components/Footer.astro'
 import { useTranslations, LOCALE_HTML_LANG, LOCALE_LABELS } from '../i18n/utils'
 import type { Locale } from '../i18n/utils'
+import { celebrationFor, isCelebration, CELEBRATION_ICONS } from '../lib/celebrations'
+import { getCelebrationSetting } from '../lib/kv'
 
 interface Props {
   lang?: Locale;
@@ -33,9 +36,16 @@ const mongFontUrl = lang === 'mng'
     : null;
 // Absolute URLs built from the incoming request, so they match whatever domain serves the page
 const ogImage = new URL('/ulzii-without.png', Astro.url).href;
+// Festive dress on visitor pages, as the admin set it (by date unless they picked
+// one). In development, ?celebration=naadam (or another name in
+// lib/celebrations.ts) previews one.
+const previewCelebration = import.meta.env.DEV ? Astro.url.searchParams.get('celebration') : null;
+const celebration = !lang ? null
+  : isCelebration(previewCelebration) ? previewCelebration
+  : celebrationFor(await getCelebrationSetting());
 ---
 <!DOCTYPE html>
-<html lang={lang ? LOCALE_HTML_LANG[lang] : 'mn'}>
+<html lang={lang ? LOCALE_HTML_LANG[lang] : 'mn'} data-celebration={celebration ?? undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -62,6 +72,11 @@ const ogImage = new URL('/ulzii-without.png', Astro.url).href;
       <Header lang={lang} />
 
       <div class="main-content">
+          {celebration && (
+              <p class="celebration-banner">
+                  <span aria-hidden="true">{CELEBRATION_ICONS[celebration][0]}</span>{t(`celebration.${celebration}`)}<span aria-hidden="true">{CELEBRATION_ICONS[celebration][1]}</span>
+              </p>
+          )}
           <slot></slot>
       </div>
 
